@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Science Master Program Quiz</title>
+    <!-- Tailwind CSS for sleek utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Playfair Display for a premium academic feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- FontAwesome for beautiful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Chart.js CDN for live reporting graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        .serif-title {
+            font-family: 'Playfair Display', serif;
+        }
+        /* Smooth transitions for card state changes */
+        .option-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        /* Glassmorphism accents */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        /* Timer bar transition logic */
+        #timer-bar {
+            transition: width 1s linear, background-color 0.5s ease;
+        }
+    </style>
+</head>
+<body class="min-height-screen flex flex-col justify-between bg-gradient-to-br from-slate-50 to-blue-50 text-slate-800 antialiased min-h-screen">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-24 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation / Progress Header -->
+    <header class="w-full px-6 py-4 flex justify-between items-center border-b border-slate-200/80 bg-white/60 backdrop-blur-md sticky top-0 z-10">
+        <div class="flex items-center gap-3">
+            <div class="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-200">
+                <i class="fa-solid fa-graduation-cap text-lg"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-900 tracking-tight text-sm md:text-base" id="header-title">Science Master Quiz</h1>
+                <p class="text-xs text-slate-500 font-medium" id="header-subtitle">Bilingual Prep Portal</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <!-- Language Toggle Switch (Hidden on Admin screen) -->
+            <button id="lang-btn" onclick="toggleLanguage()" class="hidden px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-950 text-xs md:text-sm font-bold rounded-xl border border-slate-200 shadow-sm flex items-center gap-2 transition-all duration-150 active:scale-95">
+                <i class="fa-solid fa-language text-blue-600 text-base"></i>
+                <span id="lang-btn-text">Language / ഭാഷ</span>
+            </button>
+
+            <!-- User Header Profile / Logout Status -->
+            <div id="user-header-profile" class="hidden items-center gap-3 bg-slate-100/80 pl-3 pr-1 py-1 rounded-xl border border-slate-200">
+                <span class="text-xs font-semibold text-slate-700" id="header-username">User</span>
+                <button onclick="logout()" class="h-8 w-8 rounded-lg bg-white text-rose-500 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 flex items-center justify-center transition-all shadow-sm" title="Logout">
+                    <i class="fa-solid fa-power-off text-sm"></i>
+                </button>
+            </div>
+
+            <!-- Progress Indicator -->
+            <div id="progress-container" class="hidden items-center gap-4">
+                <div class="text-right">
+                    <span class="text-xs font-semibold text-slate-400 block uppercase tracking-wider" id="progress-label">Progress</span>
+                    <span class="text-sm font-bold text-slate-700" id="progress-text">0 / 50</span>
+                </div>
+                <div class="w-20 md:w-28 bg-slate-200 h-2 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="bg-blue-600 h-full transition-all duration-300 w-0"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dynamic Container -->
+    <main class="flex-grow flex items-center justify-center p-4 md:p-8 max-w-7xl mx-auto w-full">
+
+        <!-- ==================== AUTHENTICATION SCREEN ==================== -->
+        <section id="auth-screen" class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 p-6 text-center text-white">
+                <h2 class="serif-title text-2xl font-bold">Science Portal Access</h2>
+                <p class="text-xs text-blue-100/90 mt-1">Please enter your credentials to access the program</p>
+            </div>
+            
+            <div class="p-8 space-y-6">
+                <!-- Toggle Mode Tabs -->
+                <div class="flex bg-slate-100 p-1 rounded-xl">
+                    <button id="tab-login" onclick="setAuthMode('login')" class="flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-slate-800 shadow-sm transition-all">Login</button>
+                    <button id="tab-register" onclick="setAuthMode('register')" class="flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition-all">Register</button>
+                </div>
+
+                <!-- Form Fields -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Your Name</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-4 top-3.5 text-slate-400"></i>
+                            <input type="text" id="auth-username" placeholder="e.g. Rahul / admin" class="w-full pl-11 pr-4 py-3 bg-slate-50 hover:bg-slate-100/50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl outline-none transition-all font-medium text-sm text-slate-800">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-4 top-3.5 text-slate-400"></i>
+                            <input type="password" id="auth-password" placeholder="••••••••" class="w-full pl-11 pr-4 py-3 bg-slate-50 hover:bg-slate-100/50 focus:bg-white border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 rounded-xl outline-none transition-all font-medium text-sm text-slate-800">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button id="auth-submit-btn" onclick="handleAuthSubmit()" class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg shadow-blue-100 transition-all duration-150 active:scale-95 flex items-center justify-center gap-2">
+                    <span id="auth-btn-text">Authenticate</span> <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== USER DASHBOARD SCREEN ==================== -->
+        <section id="user-dashboard" class="hidden w-full max-w-2xl space-y-6">
+            <!-- Welcome Jumbotron -->
+            <div class="bg-white rounded-3xl p-8 shadow-xl shadow-slate-100 border border-slate-100 relative overflow-hidden">
+                <div class="absolute right-0 bottom-0 translate-x-4 translate-y-4 text-slate-50/50">
+                    <i class="fa-solid fa-atom text-9xl"></i>
+                </div>
+                <div class="relative space-y-4">
+                    <span class="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-bold rounded-full uppercase tracking-wider">Candidate Portal</span>
+                    <h2 class="serif-title text-3xl md:text-4xl font-bold text-slate-900">Welcome Back, <span id="dashboard-user-title" class="text-blue-600">Scholar</span>!</h2>
+                    <p class="text-slate-500 max-w-md text-sm md:text-base">Ready to continue your science review? Your active scores and progress statistics are synced with the Master Admin panel.</p>
+                </div>
+            </div>
+
+            <!-- Dashboard Stats Grid -->
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="h-12 w-12 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-xl"><i class="fa-solid fa-list-check"></i></div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-bold block uppercase tracking-wider">Progress</span>
+                        <span class="text-xl font-bold text-slate-800" id="user-stat-progress">0 / 50</span>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm flex items-center gap-4">
+                    <div class="h-12 w-12 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-xl"><i class="fa-solid fa-trophy"></i></div>
+                    <div>
+                        <span class="text-xs text-slate-400 font-bold block uppercase tracking-wider">High Score</span>
+                        <span class="text-xl font-bold text-slate-800" id="user-stat-score">0 / 50</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Action Card -->
+            <div class="bg-white p-8 rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 flex flex-col sm:flex-row items-center justify-between gap-6">
+                <div class="space-y-1 text-center sm:text-left">
+                    <h3 class="font-bold text-slate-900 text-lg">Ready to take the 50-Question Challenge?</h3>
+                    <p class="text-xs text-slate-400">Complete the program within the 20-second active timers.</p>
+                </div>
+                <button onclick="startQuiz()" class="w-full sm:w-auto px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-3">
+                    Start Learning <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- ==================== ADMIN DASHBOARD SCREEN ==================== -->
+        <section id="admin-dashboard" class="hidden w-full space-y-6 flex flex-col md:flex-row gap-6 max-w-7xl items-start">
+            
+            <!-- Admin Sidebar Layout -->
+            <aside class="w-full md:w-64 bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 overflow-hidden flex flex-col shrink-0">
+                <div class="bg-slate-900 p-6 text-white text-center">
+                    <div class="h-12 w-12 rounded-2xl bg-amber-500 flex items-center justify-center text-white mx-auto mb-3 shadow-md">
+                        <i class="fa-solid fa-user-shield text-xl"></i>
+                    </div>
+                    <h3 class="font-bold text-sm tracking-wide">Administrator Panel</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Control Center</p>
+                </div>
+                <nav class="p-4 space-y-1" id="admin-nav-links">
+                    <button id="admin-tab-overview-btn" onclick="setAdminTab('overview')" class="w-full flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-600 font-semibold rounded-xl text-sm transition-all text-left">
+                        <i class="fa-solid fa-chart-pie text-base"></i> Overview
+                    </button>
+                    <!-- PERFORMANCE SIDEBAR ACCESS TAB -->
+                    <button id="admin-tab-performance-btn" onclick="setAdminTab('performance')" class="w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-blue-600 hover:bg-slate-50 font-semibold rounded-xl text-sm transition-all text-left">
+                        <i class="fa-solid fa-chart-line text-base"></i> Performance
+                    </button>
+                    <button onclick="logout()" class="w-full flex items-center gap-3 px-4 py-3 hover:bg-rose-50 text-slate-500 hover:text-rose-600 font-semibold rounded-xl text-sm transition-all text-left">
+                        <i class="fa-solid fa-power-off text-base"></i> Logout System
+                    </button>
+                </nav>
+            </aside>
+
+            <!-- Admin Live Overview Content -->
+            <div class="flex-grow w-full space-y-6" id="admin-overview-container">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div class="h-12 w-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl"><i class="fa-solid fa-users"></i></div>
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold block uppercase tracking-wider">Total Users</span>
+                            <span class="text-2xl font-black text-slate-800" id="admin-stat-users">0</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div class="h-12 w-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl"><i class="fa-solid fa-square-poll-vertical"></i></div>
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold block uppercase tracking-wider">Average Score</span>
+                            <span class="text-2xl font-black text-slate-800" id="admin-stat-avg">0.0</span>
+                        </div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
+                        <div class="h-12 w-12 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl"><i class="fa-solid fa-medal"></i></div>
+                        <div>
+                            <span class="text-xs text-slate-400 font-bold block uppercase tracking-wider">Top Score</span>
+                            <span class="text-2xl font-black text-slate-800" id="admin-stat-top">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live User Progress Activity Table -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 overflow-hidden">
+                    <div class="px-6 py-5 border-b border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50/50">
+                        <div>
+                            <h3 class="font-bold text-slate-800 text-base">Real-time Candidate Activity</h3>
+                            <p class="text-xs text-slate-400">Continuous background syncs from testing sessions</p>
+                        </div>
+                        <div class="relative w-full sm:w-64">
+                            <i class="fa-solid fa-magnifying-glass absolute left-4 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="admin-search" oninput="filterAdminTable()" placeholder="Search username..." class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 focus:border-blue-500 rounded-xl outline-none text-xs font-semibold text-slate-700">
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-600">
+                            <thead class="text-xs font-bold uppercase tracking-wider text-slate-400 bg-slate-50">
+                                <tr>
+                                    <th class="px-6 py-4">Candidate Username</th>
+                                    <th class="px-6 py-4">High Score</th>
+                                    <th class="px-6 py-4">Progress Rating</th>
+                                    <th class="px-6 py-4">Last Sync Timestamp</th>
+                                    <th class="px-6 py-4 text-center">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-user-tbody" class="divide-y divide-slate-100">
+                                <!-- User records are injected dynamically in real-time -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ADMIN LIVE PERFORMANCE GRAPHS & VIDEO FEED CONTAINER -->
+            <div class="flex-grow w-full space-y-6 hidden" id="admin-performance-container">
+                <!-- Live Chart Graph -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 p-6 md:p-8 space-y-6">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Live Candidates Performance Graph</h3>
+                        <p class="text-xs text-slate-400">Real-time analytical representation of scores across current users</p>
+                    </div>
+
+                    <!-- Chart Container Wrapper -->
+                    <div class="relative w-full h-[350px]">
+                        <canvas id="livePerformanceChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Live Simulated Video Proctoring Streams -->
+                <div class="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100 p-6 md:p-8 space-y-6">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-lg">Live Candidates Video Proctoring Feed</h3>
+                        <p class="text-xs text-slate-400">Continuous telemetry and real-time biometric focus stream simulations for active exam takers</p>
+                    </div>
+
+                    <!-- Live stream card viewport grid -->
+                    <div id="live-proctor-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Simulated feeds are injected dynamically in real-time -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 1. START SCREEN ==================== -->
+        <section id="start-screen" class="hidden w-full text-center space-y-8 py-12 px-6 bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 max-w-2xl">
+            <div class="inline-flex p-4 bg-blue-50 rounded-2xl text-blue-600 mb-2">
+                <i class="fa-solid fa-atom text-5xl animate-spin-slow"></i>
+            </div>
+            <div class="space-y-3">
+                <h2 class="serif-title text-4xl md:text-5xl font-bold text-slate-900" id="welcome-title">Let's Master Science!</h2>
+                <p class="text-slate-500 text-base max-w-md mx-auto" id="welcome-desc">
+                    Challenge yourself with 50 completely unique, interactive science questions designed to test and build your knowledge.
+                </p>
+            </div>
+            
+            <div class="p-4 bg-amber-50/60 rounded-xl border border-amber-100/80 text-amber-800 text-sm max-w-md mx-auto flex gap-3 items-start text-left">
+                <i class="fa-solid fa-circle-info mt-0.5 text-amber-600"></i>
+                <p id="welcome-instruction">
+                    Click on any option to reveal the answer. The correct choice will immediately glow as a <strong>Green Card</strong>! You have 20 seconds for each question.
+                </p>
+            </div>
+
+            <button onclick="startQuiz()" class="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg shadow-blue-200 hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5" id="start-btn">
+                Start the Quiz <i class="fa-solid fa-arrow-right"></i>
+            </button>
+        </section>
+
+        <!-- ==================== 2. QUIZ SCREEN ==================== -->
+        <section id="quiz-screen" class="hidden w-full space-y-6 max-w-4xl">
+            <!-- Active Question Card -->
+            <div class="bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 overflow-hidden relative">
+                <!-- 20-Second Countdown Timer Bar -->
+                <div class="w-full bg-slate-100 h-2 relative">
+                    <div id="timer-bar" class="bg-emerald-500 h-full w-full"></div>
+                </div>
+                
+                <div class="p-6 md:p-10 space-y-8">
+                    <!-- Category Badge, Score, & Timer Text -->
+                    <div class="flex justify-between items-center">
+                        <span class="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-semibold rounded-full uppercase tracking-wider" id="category-badge">General Science</span>
+                        
+                        <div class="flex items-center gap-4">
+                            <!-- Numeric Timer Countdown -->
+                            <div class="flex items-center gap-1.5 text-slate-600 font-bold text-sm bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+                                <i class="fa-regular fa-clock text-blue-500"></i>
+                                <span id="timer-text">20s</span>
+                            </div>
+                            <!-- Live Score -->
+                            <div class="flex items-center gap-2 text-sm text-slate-500">
+                                <i class="fa-solid fa-star text-amber-400"></i>
+                                <span id="score-label">Score: <strong id="score-val" class="text-slate-800">0</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Question text -->
+                    <h3 class="text-xl font-bold text-slate-900 leading-snug" id="question-text">
+                        Loading question...
+                    </h3>
+
+                    <!-- Interactive Options -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="options-grid">
+                        <!-- Options injected dynamically here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation Bar inside Quiz -->
+            <div class="flex justify-between items-center px-2">
+                <div id="explanation-container" class="text-slate-500 text-sm hidden font-medium flex items-center gap-2">
+                    <i class="fa-solid fa-circle-check text-emerald-500 text-lg"></i>
+                    <span id="explanation-text">Correct answer revealed in Green Card!</span>
+                </div>
+                <div class="ml-auto">
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden items-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-md transition-all duration-200 hover:-translate-y-0.5">
+                        <span id="next-btn-label">Next Stage</span> <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 3. RESULTS/CONGRATS SCREEN ==================== -->
+        <section id="result-screen" class="hidden w-full max-w-md text-center space-y-8 py-12 px-8 bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100">
+            <div class="inline-flex p-4 bg-emerald-50 rounded-full text-emerald-500 mb-2">
+                <i class="fa-solid fa-circle-check text-6xl"></i>
+            </div>
+            <div class="space-y-2">
+                <h2 class="serif-title text-4xl font-bold text-slate-900" id="result-title">Quiz Completed!</h2>
+                <p class="text-slate-500 font-medium" id="result-desc">Fantastic job finishing all 50 questions.</p>
+            </div>
+
+            <!-- Score Plate -->
+            <div class="p-6 bg-slate-50 rounded-2xl border border-slate-100 space-y-1">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-widest block" id="final-score-label">Your Final Score</span>
+                <span class="text-5xl font-black text-slate-900" id="final-score">0 / 50</span>
+                <p class="text-xs text-slate-400 pt-2 font-bold" id="score-ranking">Science Aspirant</p>
+            </div>
+
+            <div class="flex flex-col gap-3">
+                <button onclick="backToDashboard()" class="w-full inline-flex items-center justify-center gap-3 px-8 py-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-2xl shadow-lg transition-all duration-200">
+                    <i class="fa-solid fa-chart-line"></i> Back to Dashboard
+                </button>
+                <button onclick="restartQuiz()" class="w-full inline-flex items-center justify-center gap-3 px-8 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-2xl transition-all duration-200">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> Start Over
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- TIME OVER SPLASH SCREEN (MODAL OVERLAY) -->
+    <div id="timeout-splash" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 transition-all duration-300">
+        <div class="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl border border-slate-100 relative transform transition-all duration-300 scale-95 opacity-0" id="splash-card">
+            <!-- Manual Touch/Click Dismiss Close Button ('x') -->
+            <button onclick="closeTimeoutSplash()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 transition-colors h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center focus:outline-none">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            
+            <!-- Dynamic Alarm Icon -->
+            <div class="text-rose-500 bg-rose-50 h-20 w-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fa-solid fa-hourglass-end text-4xl animate-pulse"></i>
+            </div>
+            
+            <!-- Time is Over Text -->
+            <h3 class="serif-title text-3xl font-bold text-slate-900 mb-2" id="splash-title">Time is Over!</h3>
+            <p class="text-slate-500 text-sm mb-6" id="splash-desc">Let's check out the correct answer highlighted behind this card.</p>
+            
+            <!-- Automated 5s Close Countdown Display -->
+            <div class="text-xs text-rose-500 font-bold uppercase tracking-wider flex items-center justify-center gap-2 bg-rose-50/50 py-2 rounded-xl border border-rose-100">
+                <i class="fa-solid fa-circle-notch animate-spin"></i>
+                <span id="splash-countdown">Closing in 5 seconds...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interactive Footer -->
+    <footer class="w-full py-6 text-center text-xs text-slate-400 border-t border-slate-100 bg-white/40">
+        &copy; 2026 Science Master Academy. Bilingual Academic Edition.
+    </footer>
+
+    <!-- Firebase SDK Imports & All App Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInWithCustomToken, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        
+        // Initialize Firebase services
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Predefined users imported from Excel Sheet (Now updated with ALL uploaded accounts!)
+        const predefinedUsers = {
+            "aman": "aman563",
+            "anshid": "anshid571",
+            "mufaid": "mufaid546",
+            "shajah": "shajah612",
+            "abdurahman": "abduraman569",
+            "radhin": "radhin603",
+            "sahal": "sahal621",
+            "shammas": "shammas635",
+            "azmilshan": "azmilshan658",
+            "adeeb": "adeeb638"
+        };
+
+        // State trackers
+        let firebaseUser = null;
+        let currentUser = null; 
+        let currentAuthMode = 'login'; // 'login' or 'register'
+        let allUsersData = []; // Admin tracking mirror
+        let adminActiveTab = 'overview'; // 'overview' or 'performance'
+        let livePerformanceChartInstance = null; // Chart.js holder
+        let activeQuestions = []; // Active shuffled set of questions for user session
+
+        // Double back button variables
+        let backClickCount = 0;
+        let backClickTimeout = null;
+
+        // System wide language state ('en' = English, 'ml' = Malayalam)
+        let currentLanguage = 'en';
+
+        // Translation dictionary for dynamic UI elements
+        const uiTranslations = {
+            en: {
+                headerTitle: "Science Master Quiz",
+                headerSubtitle: "Bilingual Prep Portal",
+                progressLabel: "Progress",
+                welcomeTitle: "Let's Master Science!",
+                welcomeDesc: "Challenge yourself with 50 completely unique, interactive science questions designed to test and build your knowledge.",
+                welcomeInstruction: "Click on any option to reveal the answer. The correct choice will immediately glow as a **Green Card**! You have 20 seconds for each question.",
+                startBtn: "Start the Quiz",
+                scoreLabel: "Score: ",
+                explanationText: "Correct answer revealed in Green Card!",
+                explanationTextTimeout: "Time's up! The correct answer is highlighted in Green.",
+                nextBtnLabel: "Next Stage",
+                resultTitle: "Quiz Completed!",
+                resultDesc: "Fantastic job finishing all 50 questions.",
+                finalScoreLabel: "Your Final Score",
+                restartBtn: "Start Over",
+                splashTitle: "Time is Over!",
+                splashDesc: "Let's check out the correct answer highlighted behind this card.",
+                splashCountdown: (sec) => `Closing in ${sec} seconds...`,
+                ranks: {
+                    perfect: "🏆 Unstoppable Genius! / അസാധാരണ പ്രതിഭ!",
+                    honorable: "🌟 Honorable Science Scholar / ശാസ്ത്ര പണ്ഡിതൻ",
+                    promising: "👍 Promising Researcher / മികച്ച ഗവേഷകൻ",
+                    practice: "📚 Keep Practicing, Future Scientist! / പരിശീലനം തുടരുക!"
+                }
+            },
+            ml: {
+                headerTitle: "സയൻസ് മാസ്റ്റർ ക്വിസ്",
+                headerSubtitle: "ദ്വിഭാഷാ പഠന സഹായി",
+                progressLabel: "പുരോഗതി",
+                welcomeTitle: "നമുക്ക് ശാസ്ത്രം പഠിക്കാം!",
+                welcomeDesc: "നിങ്ങളുടെ അറിവ് പരിശോധിക്കുന്നതിനായി തയ്യാറാക്കിയ 50 ലളിതമായ ശാസ്ത്ര ചോദ്യങ്ങൾ വിജയകരമായി പൂർത്തിയാക്കൂ.",
+                welcomeInstruction: "ശരിയായ ഉത്തരം കാണാൻ ഓപ്ഷനിൽ ക്ലിക്ക് ചെയ്യുക. ശരിയായ ഉത്തരം ഉടൻ തന്നെ ഒരു **പച്ച കാർഡായി** തെളിയും! ഓരോ ചോദ്യത്തിനും നിങ്ങൾക്ക് 20 സെക്കൻഡ് വീതം ഉണ്ട്.",
+                startBtn: "തുടങ്ങാം",
+                scoreLabel: "സ്കോർ: ",
+                explanationText: "ശരിയായ ഉത്തരം പച്ച കാർഡിൽ നൽകിയിരിക്കുന്നു!",
+                explanationTextTimeout: "സമയം കഴിഞ്ഞു! ശരിയായ ഉത്തരം പച്ച കാർഡിൽ അടയാളപ്പെടുത്തിയിരിക്കുന്നു.",
+                nextBtnLabel: "അടുത്ത ഘട്ടം",
+                resultTitle: "ക്വിസ് പൂർത്തിയായി!",
+                resultDesc: "എല്ലാ 50 ചോദ്യങ്ങളും വിജയകരമായി പൂർത്തിയാക്കിയതിൽ അഭിനന്ദനങ്ങൾ.",
+                finalScoreLabel: "നിങ്ങളുടെ ആകെ സ്കോർ",
+                restartBtn: "വീണ്ടും തുടങ്ങാം",
+                splashTitle: "സമയം കഴിഞ്ഞു!",
+                splashDesc: "ശരിയായ ഉത്തരം ഇതിന് പിന്നിൽ പച്ച കാർഡിൽ തെളിഞ്ഞിട്ടുണ്ട്.",
+                splashCountdown: (sec) => `${sec} സെക്കൻഡിനുള്ളിൽ ഇത് തനിയെ അടയും...`,
+                ranks: {
+                    perfect: "🏆 അസാധാരണ പ്രതിഭ! / Unstoppable Genius!",
+                    honorable: "🌟 ശാസ്ത്ര പണ്ഡിതൻ / Honorable Science Scholar",
+                    promising: "👍 മികച്ച ഗവേഷകൻ / Promising Researcher",
+                    practice: "📚 പരിശീലനം തുടരുക! / Keep Practicing, Future Scientist!"
+                }
+            }
+        };
+
+        // Quiz questions database structured separately for clean language translation (exactly 50 items)
+        const questions = [
+            {
+                q_en: "The basic structural and functional unit of all living organisms is the ________.",
+                q_ml: "എല്ലാ ജീവജാലങ്ങളുടെയും അടിസ്ഥാന ഘടനയും പ്രവർത്തനപരവുമായ ഘടകം ________ ആണ്.",
+                options_en: ["Atom", "Cell", "Tissue", "Organ"],
+                options_ml: ["ആറ്റം", "കോശം", "കല", "അവയവം"],
+                answer_en: "Cell",
+                answer_ml: "കോശം",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Due to its iron-rich soil, which celestial body is famously nicknamed the 'Red Planet'?",
+                q_ml: "ഇരുമ്പ് അടങ്ങിയ മണ്ണ് കാരണം ഏത് ഗ്രഹമാണ് 'ചുവന്ന ഗ്രഹം' എന്ന് അറിയപ്പെടുന്നത്?",
+                options_en: ["Earth", "Venus", "Mars", "Jupiter"],
+                options_ml: ["ഭൂമി", "ശുക്രൻ", "ചൊവ്വ", "വ്യാഴം"],
+                answer_en: "Mars",
+                answer_ml: "ചൊവ്വ",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "To keep our cells alive, which gas must humans continuously inhale from the air?",
+                q_ml: "നമ്മുടെ കോശങ്ങളെ സജീവമായി നിലനിർത്താൻ, മനുഷ്യർ വായുവിൽ നിന്ന് ശ്വസിക്കേണ്ട വാതകം ഏതാണ്?",
+                options_en: ["Carbon dioxide", "Oxygen", "Nitrogen", "Hydrogen"],
+                options_ml: ["കാർബൺ ഡയോക്സൈഡ്", "ഓക്സിജൻ", "നൈട്രജൻ", "ഹൈഡ്രജൻ"],
+                answer_en: "Oxygen",
+                answer_ml: "ഓക്സിജൻ",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "If you combine two hydrogen atoms with one oxygen atom, what chemical formula do you get?",
+                q_ml: "രണ്ട് ഹൈഡ്രജൻ ആറ്റങ്ങളും ഒരു ഓക്സിജൻ ആറ്റവും ചേരുമ്പോൾ ഏത് രാസ സൂത്രവാക്യമാണ് ലഭിക്കുന്നത്?",
+                options_en: ["CO₂", "O₂", "H₂O", "NaCl"],
+                options_ml: ["CO₂", "O₂", "H₂O", "NaCl"],
+                answer_en: "H₂O",
+                answer_ml: "H₂O",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Identify the muscular organ responsible for pumping blood throughout the human circulatory system:",
+                q_ml: "മനുഷ്യ ശരീരത്തിലുടനീളം രക്തം പമ്പ് ചെയ്യുന്ന പേശീ അവയവം ഏതാണ്:",
+                options_en: ["Brain", "Liver", "Heart", "Kidney"],
+                options_ml: ["തലച്ചോറ്", "കരൾ", "ഹൃദയം", "വൃക്ക"],
+                answer_en: "Heart",
+                answer_ml: "ഹൃദയം",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "What natural invisible force keeps our feet on the ground and pulls objects down toward Earth?",
+                q_ml: "വസ്തുക്കളെ ഭൂമിയിലേക്ക് ആകർഷിക്കുകയും നമ്മെ നിലത്ത് ഉറപ്പിച്ചു നിർത്തുകയും ചെയ്യുന്ന അദൃശ്യ ശക്തി ഏതാണ്?",
+                options_en: ["Magnetism", "Gravity", "Friction", "Pressure"],
+                options_ml: ["കാന്തികശക്തി", "ഗുരുത്വകർഷണം", "ഘർഷണം", "മർദ്ദം"],
+                answer_en: "Gravity",
+                answer_ml: "ഗുരുത്വകർഷണം",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "Our bodies can naturally produce which essential vitamin when our skin is exposed to sunlight?",
+                q_ml: "സൂര്യപ്രകാശം ഏൽക്കുമ്പോൾ നമ്മുടെ ശരീരം സ്വാഭാവികമായി ഉത്പാദിപ്പിക്കുന്ന വിറ്റാമിൻ ഏതാണ്?",
+                options_en: ["Vitamin A", "Vitamin B", "Vitamin C", "Vitamin D"],
+                options_ml: ["വിറ്റാമിൻ എ", "വിറ്റാമിൻ ബി", "വിറ്റാമിൻ സി", "വിറ്റാമിൻ ഡി"],
+                answer_en: "Vitamin D",
+                answer_ml: "വിറ്റാമിൻ ഡി",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Which of the following describes the largest physical organ of the human body?",
+                q_ml: "താഴെ പറയുന്നവയിൽ മനുഷ്യ ശരീരത്തിലെ ഏറ്റവും വലിയ അവയവം ഏതാണ്?",
+                options_en: ["Heart", "Skin", "Brain", "Liver"],
+                options_ml: ["ഹൃദയം", "ചർമ്മം", "തലച്ചോറ്", "കരൾ"],
+                answer_en: "Skin",
+                answer_ml: "ചർമ്മം",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "In most green plants, which specific part serves as the primary site for photosynthesis?",
+                q_ml: "ഭൂരിഭാഗം പച്ച സസ്യങ്ങളിലും പ്രകാശസംശ്ലേഷണം പ്രധാനമായും നടക്കുന്നത് എവിടെയാണ്?",
+                options_en: ["Root", "Stem", "Leaf", "Flower"],
+                options_ml: ["വേര്", "തണ്ട്", "ഇല", "പൂവ്"],
+                answer_en: "Leaf",
+                answer_ml: "ഇല",
+                category_en: "Botany",
+                category_ml: "സസ്യശാസ്ത്രം"
+            },
+            {
+                q_en: "The dense, central core of an atom containing protons and neutrons is called the ________.",
+                q_ml: "പ്രോട്ടോണുകളും ന്യൂട്രോണുകളും അടങ്ങിയിരിക്കുന്ന ആറ്റത്തിന്റെ മധ്യഭാഗത്തെ വിളിക്കുന്നത് ________ എന്നാണ്.",
+                options_en: ["Electron", "Proton", "Nucleus", "Neutron"],
+                options_ml: ["ഇലക്ട്രോൺ", "പ്രോട്ടോൺ", "ന്യൂക്ലിയസ്", "ന്യൂട്രോൺ"],
+                answer_en: "Nucleus",
+                answer_ml: "ന്യൂക്ലിയസ്",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "Which component of our blood acts as the 'defense team' to fight off harmful infections and germs?",
+                q_ml: "ശരീരത്തിലെ അണുബാധകളെയും രോഗാണുക്കളെയും ചെറുത്തുതോൽപ്പിക്കുന്ന രക്തത്തിലെ ഘടകം ഏതാണ്?",
+                options_en: ["Red blood cells", "White blood cells", "Platelets", "Plasma"],
+                options_ml: ["ചുവന്ന രക്താണുക്കൾ", "ശ്വേത രക്താണുക്കൾ", "പ്ലേറ്റ്‌ലെറ്റുകൾ", "പ്ലാസ്മ"],
+                answer_en: "White blood cells",
+                answer_ml: "White blood cells",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "At standard sea-level atmospheric pressure, water begins to boil at exactly what temperature?",
+                q_ml: "സാധാരണ മർദ്ദത്തിൽ വെള്ളം തിളയ്ക്കാൻ തുടങ്ങുന്ന താപനില എത്രയാണ്?",
+                options_en: ["50°C", "75°C", "100°C", "150°C"],
+                options_ml: ["50°C", "75°C", "100°C", "150°C"],
+                answer_en: "100°C",
+                answer_ml: "100°C",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "Who is the legendary physicist who formulated the famous Theory of Relativity?",
+                q_ml: "പ്രശസ്തമായ 'ആപേക്ഷികതാ സിദ്ധാന്തം' ആവിഷ്കരിച്ച ഭൗതികശാസ്ത്രജ്ഞൻ ആരാണ്?",
+                options_en: ["Newton", "Einstein", "Darwin", "Galileo"],
+                options_ml: ["ന്യൂട്ടൺ", "ഐൻസ്റ്റീൻ", "ഡാർവിൻ", "ഗലീലിയോ"],
+                answer_en: "Einstein",
+                answer_ml: "Einstein",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "When writing chemical equations, which symbol represents the element Gold?",
+                q_ml: "രസതന്ത്രത്തിൽ സ്വർണ്ണത്തെ സൂചിപ്പിക്കുന്ന ചിഹ്നം ഏതാണ്?",
+                options_en: ["Ag", "Au", "Fe", "Gd"],
+                options_ml: ["Ag", "Au", "Fe", "Gd"],
+                answer_en: "Au",
+                answer_ml: "Au",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Which planet in our solar system is positioned closest to the Sun?",
+                q_ml: "സൗരയൂഥത്തിൽ സൂര്യനോട് ഏറ്റവും അടുത്തുള്ള ഗ്രഹം ഏതാണ്?",
+                options_en: ["Venus", "Earth", "Mercury", "Mars"],
+                options_ml: ["ശുക്രൻ", "ഭൂമി", "ബുധൻ", "ചൊവ്വ"],
+                answer_en: "Mercury",
+                answer_ml: "Mercury",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "The primary ultimate source of energy driving Earth's climate and ecosystems is the ________.",
+                q_ml: "ഭൂമിയിലെ കാലാവസ്ഥയെയും ജീവജാലങ്ങളെയും നയിക്കുന്ന പ്രധാന ഊർജ്ജസ്രോതസ്സ് ________ ആണ്.",
+                options_en: ["Moon", "Sun", "Wind", "Water"],
+                options_ml: ["ചന്ദ്രൻ", "സൂര്യൻ", "കാറ്റ്", "വെള്ളം"],
+                answer_en: "Sun",
+                answer_ml: "Sun",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "What form of stored energy is found within the molecular bonds of the food we eat?",
+                q_ml: "നമ്മൾ കഴിക്കുന്ന ഭക്ഷണത്തിന്റെ തന്മാത്രകളിൽ അടങ്ങിയിരിക്കുന്ന ഊർജ്ജം ഏത് രൂപത്തിലാണ്?",
+                options_en: ["Heat energy", "Chemical energy", "Light energy", "Sound energy"],
+                options_ml: ["താപ ഊർജ്ജം", "രാസ ഊർജ്ജം", "പ്രകാശ ഊർജ്ജം", "ശബ്ദ ഊർജ്ജം"],
+                answer_en: "Chemical energy",
+                answer_ml: "Chemical energy",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Which instrument should a scientist use to measure the thermal energy (temperature) of a liquid?",
+                q_ml: "ഒരു ദ്രാവകത്തിന്റെ താപനില അളക്കാൻ ശാസ്ത്രജ്ഞർ ഉപയോഗിക്കുന്ന ഉപകരണം ഏതാണ്?",
+                options_en: ["Barometer", "Thermometer", "Microscope", "Telescope"],
+                options_ml: ["ബാരോമീറ്റർ", "തെർമോമീറ്റർ", "മൈക്രോസ്കോപ്പ്", "ടെലിസ്കോപ്പ്"],
+                answer_en: "Thermometer",
+                answer_ml: "Thermometer",
+                category_en: "General Science",
+                category_ml: "പൊതുശാസ്ത്രം"
+            },
+            {
+                q_en: "The smallest basic particle of a chemical element that still retains its chemical properties is an ________.",
+                q_ml: "ഒരു മൂലകത്തിന്റെ ഗുണഗണങ്ങൾ നിലനിർത്തുന്ന ഏറ്റവും ചെറിയ കണിക ഏതാണ്?",
+                options_en: ["Molecule", "Atom", "Cell", "Compound"],
+                options_ml: ["തന്മാത്ര", "ആറ്റം", "കോശം", "സംയുക്തം"],
+                answer_en: "Atom",
+                answer_ml: "Atom",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Which gas makes up the absolute largest portion (about 78%) of Earth's atmosphere?",
+                q_ml: "ഭൂമിയുടെ അന്തരീക്ഷത്തിൽ ഏറ്റവും കൂടുതലായി കാണപ്പെടുന്ന വാതകം (ഏകദേശം 78%) ഏതാണ്?",
+                options_en: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"],
+                options_ml: ["ഓക്സിജൻ", "കാർബൺ ഡയോക്സൈഡ്", "നൈട്രജൻ", "ഹൈഡ്രജൻ"],
+                answer_en: "Nitrogen",
+                answer_ml: "Nitrogen",
+                category_en: "Earth Science",
+                category_ml: "ഭൂമിശാസ്ത്രം"
+            },
+            {
+                q_en: "If a scientist spent their entire career studying roses, ferns, and oak trees, their field of study is ________.",
+                q_ml: "ചെടികളെയും മരങ്ങളെയും കുറിച്ചുള്ള ശാസ്ത്രീയ പഠന മേഖല ഏതാണ്?",
+                options_en: ["Zoology", "Botany", "Physics", "Chemistry"],
+                options_ml: ["ജന്തുശാസ്ത്രം", "സസ്യശാസ്ത്രം", "ഭൗതികശാസ്ത്രം", "രസതന്ത്രം"],
+                answer_en: "Botany",
+                answer_ml: "Botany",
+                category_en: "Botany",
+                category_ml: "സസ്യശാസ്ത്രം"
+            },
+            {
+                q_en: "Which branch of biology focuses specifically on the classification, habits, and structures of animals?",
+                q_ml: "മൃഗങ്ങളെക്കുറിച്ചുള്ള ശാസ്ത്രീയ പഠനത്തിന് പറയുന്ന പേര് എന്താണ്?",
+                options_en: ["Zoology", "Botany", "Geology", "Ecology"],
+                options_ml: ["ജന്തുശാസ്ത്രം", "സസ്യശാസ്ത്രം", "ഭൂഗർഭശാസ്ത്രം", "പരിസ്ഥിതിശാസ്ത്രം"],
+                answer_en: "Zoology",
+                answer_ml: "Zoology",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Within a eukaryotic cell, where is the vast majority of the genetic material (DNA) housed?",
+                q_ml: "കോശങ്ങളിൽ ജനിതക വിവരങ്ങൾ അടങ്ങിയ ഡി.എൻ.എ കാണപ്പെടുന്നത് എവിടെയാണ്?",
+                options_en: ["Cell wall", "Nucleus", "Cytoplasm", "Membrane"],
+                options_ml: ["കോശഭിത്തി", "ന്യൂക്ലിയസ്", "കോശദ്രവ്യം", "കോശസ്തരം"],
+                answer_en: "Nucleus",
+                answer_ml: "Nucleus",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "In physics, the standard SI unit used to measure force is named after which scientist?",
+                q_ml: "ഭൗതികശാസ്ത്രത്തിൽ ബലത്തിന്റെ (Force) യൂണിറ്റ് ഏത് ശാസ്ത്രജ്ഞന്റെ പേരിൽ അറിയപ്പെടുന്നു?",
+                options_en: ["Watt", "Joule", "Newton", "Pascal"],
+                options_ml: ["വാട്ട്", "ജൂൾ", "ന്യൂട്ടൺ", "പാസ്കൽ"],
+                answer_en: "Newton",
+                answer_ml: "Newton",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "To observe tiny structures like bacteria or individual plant cells, you would use a ________.",
+                q_ml: "കണ്ണുകൊണ്ട് കാണാൻ കഴിയാത്ത വളരെ ചെറിയ വസ്തുക്കളെ നിരീക്ഷിക്കാൻ ഉപയോഗിക്കുന്ന ഉപകരണം ഏതാണ്?",
+                options_en: ["Telescope", "Microscope", "Camera", "Periscope"],
+                options_ml: ["ടെലിസ്കോപ്പ്", "മൈക്രോസ്കോപ്പ്", "ക്യാമറ", "പെരിസ്കോപ്പ്"],
+                answer_en: "Microscope",
+                answer_ml: "Microscope",
+                category_en: "General Science",
+                category_ml: "പൊതുശാസ്ത്രം"
+            },
+            {
+                q_en: "On the Periodic Table of Elements, which single letter represents the element Oxygen?",
+                q_ml: "പെരിയോഡിക് ടേബിളിൽ ഓക്സിജനെ സൂചിപ്പിക്കുന്ന അക്ഷരം ഏതാണ്?",
+                options_en: ["Ox", "O", "Og", "C"],
+                options_ml: ["Ox", "O", "Og", "C"],
+                answer_en: "O",
+                answer_ml: "O",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Which gas giant is most famous for its spectacular, highly visible ring system?",
+                q_ml: "മനോഹരമായ വളയങ്ങളാൽ ചുറ്റപ്പെട്ട സൗരയൂഥത്തിലെ വലിയ വാതക ഗ്രഹം ഏതാണ്?",
+                options_en: ["Saturn", "Mars", "Mercury", "Earth"],
+                options_ml: ["ശനി", "ചൊവ്വ", "ബുധൻ", "ഭൂമി"],
+                answer_en: "Saturn",
+                answer_ml: "Saturn",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "Which scientific discipline is defined as the study of matter, its properties, and how substances interact?",
+                q_ml: "വസ്തുക്കളുടെ ഘടനയെക്കുറിച്ചും രാസപ്രവർത്തനങ്ങളെക്കുറിച്ചും പഠിക്കുന്ന ശാസ്ത്രശാഖ ഏതാണ്?",
+                options_en: ["Physics", "Chemistry", "Biology", "Astronomy"],
+                options_ml: ["ഭൗതികശാസ്ത്രം", "രസതന്ത്രം", "ജീവശാസ്ത്രം", "ജ്യോതിശാസ്ത്രം"],
+                answer_en: "Chemistry",
+                answer_ml: "Chemistry",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Formed deep underground under immense pressure, what is the hardest known natural substance on Earth?",
+                q_ml: "ഭൂമിയിലെ ഏറ്റവും കാഠിന്യമുള്ള പ്രകൃതിദത്ത വസ്‌തു ഏതാണ്?",
+                options_en: ["Iron", "Diamond", "Gold", "Silver"],
+                options_ml: ["ഇരുമ്പ്", "വജ്രം", "സ്വർണ്ണം", "വെള്ളി"],
+                answer_en: "Diamond",
+                answer_ml: "Diamond",
+                category_en: "Earth Science",
+                category_ml: "ഭൂമിശാസ്ത്രം"
+            },
+            {
+                q_en: "Which pair of spongy organs is responsible for exchanging oxygen and carbon dioxide when we breathe?",
+                q_ml: "നമ്മെ ശ്വസിക്കാൻ സഹായിക്കുന്ന ശരീരത്തിലെ പ്രധാന അവയവങ്ങൾ ഏവ?",
+                options_en: ["Heart", "Lungs", "Brain", "Stomach"],
+                options_ml: ["ഹൃദയം", "اندازه ശ്വാസകോശങ്ങൾ", "തലച്ചോറ്", "വയർ"],
+                answer_en: "Lungs",
+                answer_ml: "Lungs",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Plants use sunlight, water, and carbon dioxide to create glucose in a process called ________.",
+                q_ml: "സൂര്യപ്രകാശത്തിന്റെ സഹായത്തോടെ സസ്യങ്ങൾ ഭക്ഷണം നിർമ്മിക്കുന്ന പ്രക്രിയ ________ ആണ്.",
+                options_en: ["Respiration", "Digestion", "Photosynthesis", "Fermentation"],
+                options_ml: ["ശ്വാസക്രിയ", "ദഹനം", "പ്രകാശസംശ്ലേഷണം", "പുളിപ്പിക്കൽ"],
+                answer_en: "Photosynthesis",
+                answer_ml: "Photosynthesis",
+                category_en: "Botany",
+                category_ml: "സസ്യശാസ്ത്രം"
+            },
+            {
+                q_en: "Which tiny subatomic particle orbits the atomic nucleus and carries a negative electrical charge?",
+                q_ml: "ആറ്റത്തിന്റെ കേന്ദ്രത്തിന് ചുറ്റും സഞ്ചരിക്കുന്ന നെഗറ്റീവ് ചാർജുള്ള കണിക ഏതാണ്?",
+                options_en: ["Proton", "Neutron", "Electron", "Nucleus"],
+                options_ml: ["പ്രോട്ടോൺ", "ന്യൂട്രോൺ", "ഇലക്ട്രോൺ", "ന്യൂക്ലിയസ്"],
+                answer_en: "Electron",
+                answer_ml: "Electron",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "The Sun is primarily composed of which abundant, light element?",
+                q_ml: "സൂര്യനിൽ ഏറ്റവും കൂടുതലായി അടങ്ങിയിരിക്കുന്ന ലഘുവായ മൂലകം ഏതാണ്?",
+                options_en: ["Iron", "Hydrogen", "Oxygen", "Carbon"],
+                options_ml: ["ഇരുമ്പ്", "ഹൈഡ്രജൻ", "ഓക്സിജൻ", "കാർബൺ"],
+                answer_en: "Hydrogen",
+                answer_ml: "Hydrogen",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "The molecular blueprint of life, abbreviated as DNA, actually stands for ________.",
+                q_ml: "ഡി.എൻ.എ (DNA) എന്നതിന്റെ പൂർണ്ണരൂപം എന്താണ്?",
+                options_en: ["Deoxyribonucleic Acid", "Dynamic Nuclear Acid", "Double Nitrogen Atom", "Digital Network Array"],
+                options_ml: ["Deoxyribonucleic Acid", "Dynamic Nuclear Acid", "Double Nitrogen Atom", "Digital Network Array"],
+                answer_en: "Deoxyribonucleic Acid",
+                answer_ml: "Deoxyribonucleic Acid",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Which famous English mathematician and physicist formulated the three fundamental laws of motion?",
+                q_ml: "ചലന നിയമങ്ങൾ ആവിഷ്കരിച്ച ലോകപ്രശസ്തനായ ശാസ്ത്രജ്ഞൻ ആരാണ്?",
+                options_en: ["Newton", "Tesla", "Curie", "Faraday"],
+                options_ml: ["ന്യൂട്ടൺ", "ടെസ്‌ല", "ക്യൂറി", "ഫാരഡേ"],
+                answer_en: "Newton",
+                answer_ml: "Newton",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "Which protective atmospheric shield filters out the majority of the Sun's harmful ultraviolet (UV) radiation?",
+                q_ml: "സൂര്യന്റെ ഹാനികരമായ അൾട്രാവയലറ്റ് രശ്മികളിൽ നിന്ന് ഭൂമിയെ സംരക്ഷിക്കുന്ന പാളി ഏതാണ്?",
+                options_en: ["Troposphere", "Ozone layer", "Core", "Mantle"],
+                options_ml: ["ട്രോപോസ്ഫിയർ", "ഓസോൺ പാളി", "അന്തർഭാഗം", "മാന്റിൽ"],
+                answer_en: "Ozone layer",
+                answer_ml: "Ozone layer",
+                category_en: "Earth Science",
+                category_ml: "ഭൂമിശാസ്ത്രം"
+            },
+            {
+                q_en: "When measuring the flow rate of an electric current through a wire, which unit is used?",
+                q_ml: "വൈദ്യുത പ്രവാഹത്തിന്റെ അളവ് രേഖപ്പെടുത്താൻ ഉപയോഗിക്കുന്ന യൂണിറ്റ് ഏതാണ്?",
+                options_en: ["Volt", "Ampere", "Ohm", "Watt"],
+                options_ml: ["വോൾട്ട്", "ആംപിയർ", "ഓം", "വാട്ട്"],
+                answer_en: "Ampere",
+                answer_ml: "Ampere",
+                category_en: "Physics",
+                category_ml: "ഭൗതികശാസ്ത്രം"
+            },
+            {
+                q_en: "To build and maintain strong bones and healthy teeth, our bodies need plenty of which mineral?",
+                q_ml: "എല്ലുകളുടെയും പല്ലുകളുടെയും വളർച്ചയ്ക്ക് ആവശ്യമായ പ്രകൃതിദത്ത മിനറൽ ഏതാണ്?",
+                options_en: ["Calcium", "Sodium", "Iron", "Potassium"],
+                options_ml: ["കാൽസ്യം", "സോഡിയം", "ഇരുമ്പ്", "പൊട്ടാസ്യം"],
+                answer_en: "Calcium",
+                answer_ml: "Calcium",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "The scientific study of stars, planets, galaxies, and the overall universe is known as ________.",
+                q_ml: "നക്ഷത്രങ്ങൾ, ഗ്രഹങ്ങൾ, പ്രപഞ്ചം എന്നിവയെക്കുറിച്ചുള്ള പഠനശാഖ ഏതാണ്?",
+                options_en: ["Biology", "Astronomy", "Chemistry", "Geology"],
+                options_ml: ["ജീവശാസ്ത്രം", "ജ്യോതിശാസ്ത്രം", "രസതന്ത്രം", "ഭൂഗർഭശാസ്ത്രം"],
+                answer_en: "Astronomy",
+                answer_ml: "Astronomy",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "A healthy human body cell typically contains a total of how many individual chromosomes?",
+                q_ml: "ഒരു സാധാരണ മനുഷ്യ ശരീരകോശത്തിൽ ആകെ എത്ര ക്രോമസോമുകൾ ഉണ്ട്?",
+                options_en: ["23", "46", "48", "50"],
+                options_ml: ["23", "46", "48", "50"],
+                answer_en: "46",
+                answer_ml: "46",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "When liquid water loses thermal energy and freezes, it transforms into its solid state called ________.",
+                q_ml: "വെള്ളം തണുത്തുറഞ്ഞ് ഉണ്ടാകുന്ന കട്ടിയുള്ള രൂപം ഏതാണ്?",
+                options_en: ["Steam", "Ice", "Vapor", "Dew"],
+                options_ml: ["ആവി", "ഐസ് / മഞ്ഞ്", "ബാഷ്പം", "മഞ്ഞുതുള്ളി"],
+                answer_en: "Ice",
+                answer_ml: "Ice",
+                category_en: "Earth Science",
+                category_ml: "ഭൂമിശാസ്ത്രം"
+            },
+            {
+                q_en: "Which specialized optical instrument is designed to help astronomers view highly distant stars and galaxies?",
+                q_ml: "വളരെ അകലെയുള്ള നക്ഷത്രങ്ങളെയും ഗ്രഹങ്ങളെയും നിരീക്ഷിക്കാൻ ശാസ്ത്രജ്ഞർ ഉപയോഗിക്കുന്ന ഉപകരണം ഏതാണ്?",
+                options_en: ["Microscope", "Telescope", "Periscope", "Spectacles"],
+                options_ml: ["മൈക്രോസ്കോപ്പ്", "ടെലിസ്കോപ്പ്", "പെരിസ്കോപ്പ്", "കണ്ണട"],
+                answer_en: "Telescope",
+                answer_ml: "Telescope",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "What are the three most common states of matter found in our everyday environment on Earth?",
+                q_ml: "നമ്മുടെ ചുറ്റുപാടിൽ സാധാരണയായി കാണപ്പെടുന്ന ദ്രവ്യത്തിന്റെ മൂന്ന് അവസ്ഥകൾ ഏവ?",
+                options_en: ["Hot, warm, cold", "Solid, liquid, gas"],
+                options_ml: ["ചൂട്, ചെറുചൂട്, തണുപ്പ്", "Solid, liquid, gas (ഖരം, ദ്രാവകം, വാതകം)"],
+                answer_en: "Solid, liquid, gas",
+                answer_ml: "Solid, liquid, gas (ഖരം, ദ്രാവകം, വാതകം)",
+                category_en: "Chemistry",
+                category_ml: "രസതന്ത്രം"
+            },
+            {
+                q_en: "Bees travel from flower to flower gathering a sweet liquid called ________, which they convert into honey.",
+                q_ml: "തേനീച്ചകൾ പൂക്കളിൽ നിന്ന് ശേഖരിക്കുന്ന മധുരമുള്ള ദ്രാവകം ഏതാണ്?",
+                options_en: ["Pollen", "Leaves", "Sap", "Nectar"],
+                options_ml: ["പൂമ്പൊടി", "ഇലകൾ", "കറ", "പൂന്തേൻ"],
+                answer_en: "Nectar",
+                answer_ml: "Nectar",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Which massive celestial body holds the title of the largest planet in our entire solar system?",
+                q_ml: "നമ്മുടെ സൗരയൂഥത്തിലെ ഏറ്റവും വലിയ ഗ്രഹം ഏതാണ്?",
+                options_en: ["Earth", "Mars", "Jupiter", "Saturn"],
+                options_ml: ["ഭൂമി", "ചൊവ്വ", "വ്യാഴം", "ശനി"],
+                answer_en: "Jupiter",
+                answer_ml: "Jupiter",
+                category_en: "Astronomy",
+                category_ml: "ജ്യോതിശാസ്ത്രം"
+            },
+            {
+                q_en: "As a byproduct of respiration, what gas do humans expel into the air with every breath?",
+                q_ml: "ആരോഗ്യകരമായ ശ്വാസക്രിയയിലൂടെ മനുഷ്യർ പുറത്തുവിടുന്ന ഉപോൽപ്പന്ന വാതകം ഏതാണ്?",
+                options_en: ["Oxygen", "Carbon dioxide", "Nitrogen", "Hydrogen"],
+                options_ml: ["ഓക്സിജൻ", "കാർബൺ ഡയോക്സൈഡ്", "നൈട്രജൻ", "ഹൈഡ്രജൻ"],
+                answer_en: "Carbon dioxide",
+                answer_ml: "Carbon dioxide",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            },
+            {
+                q_en: "Which underground plant structure is primarily responsible for anchoring the plant and absorbing water?",
+                q_ml: "സസ്യങ്ങളെ മണ്ണിൽ ഉറപ്പിച്ചു നിർത്താനും വെള്ളം വലിച്ചെടുക്കാനും സഹായിക്കുന്ന ഭാഗം ഏതാണ്?",
+                options_en: ["Leaves", "Flowers", "Roots", "Stems"],
+                options_ml: ["ഇലകൾ", "പൂക്കൾ", "വേരുകൾ", "തണ്ടുകൾ"],
+                answer_en: "Roots",
+                answer_ml: "Roots",
+                category_en: "Botany",
+                category_ml: "സസ്യശാസ്ത്രം"
+            },
+            {
+                q_en: "Which season of the year marks the transition between the cold of winter and the heat of summer?",
+                q_ml: "തണുപ്പുകാലത്തിന് ശേഷം ചൂടുകാലത്തിന് മുൻപായി വരുന്ന മനോഹരമായ കാലം ഏതാണ്?",
+                options_en: ["Summer", "Autumn", "Spring", "Monsoon"],
+                options_ml: ["വേനൽക്കാലം", "ശരത്കാലം", "വസന്തകാലം", "വർഷകാലം"],
+                answer_en: "Spring",
+                answer_ml: "Spring",
+                category_en: "Earth Science",
+                category_ml: "ഭൂമിശാസ്ത്രം"
+            },
+            {
+                q_en: "Solar panels are specifically engineered to capture and convert which primary source of energy?",
+                q_ml: "സോളാർ പാനലുകൾ ഏത് ഊർജ്ജത്തെയാണ് വൈദ്യുതിയാക്കി മാറ്റുന്നത്?",
+                options_en: ["Wind", "Sunlight", "Water", "Coal"],
+                options_ml: ["കാറ്റ്", "സൂര്യപ്രകാശം", "വെള്ളം", "കൽക്കരി"],
+                answer_en: "Sunlight",
+                answer_ml: "Sunlight",
+                category_en: "General Science",
+                category_ml: "പൊതുശാസ്ത്രം"
+            },
+            {
+                q_en: "How many legs does a fully grown adult insect have?",
+                q_ml: "മുതിർന്ന ഒരു പ്രാണിക്കോ പ്രാണികൾക്കോ ആകെ എത്ര കാലുകൾ ഉണ്ടാകും?",
+                options_en: ["4", "6", "8", "10"],
+                options_ml: ["4", "6", "8", "10"],
+                answer_en: "6",
+                answer_ml: "6",
+                category_en: "Biology",
+                category_ml: "ബയോളജി"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasSelected = false;
+        
+        // 20 Second Timer states
+        let timeLeft = 20;
+        let timerInterval = null;
+
+        // Splash Auto-Close State variables
+        let splashTimerInterval = null;
+        let splashAutoCloseTimeout = null;
+
+        // Initialize Firebase Session correctly using Custom Token first priority
+        const initAuthAndSync = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                console.error("Firebase auth initialization failed", err);
+                showToast("Connection error. Real-time sync suspended.", "error");
+            }
+        };
+
+        // On Auth state changed: Guard database accesses
+        onAuthStateChanged(auth, (user) => {
+            firebaseUser = user;
+            if (user) {
+                // Restore browser tab session if active
+                const storedUserJson = sessionStorage.getItem('sci_session_user');
+                if (storedUserJson) {
+                    currentUser = JSON.parse(storedUserJson);
+                    routeDashboard();
+                } else {
+                    navigateToScreen('auth-screen');
+                }
+            }
+        });
+
+        // Initialize Anonymous connection
+        initAuthAndSync();
+
+        // ---------------- DOM DEFENSIVE SETTERS ----------------
+        // Prevents null reference errors during early initialization or rendering
+        function safeSetHTML(id, html) {
+            const el = document.getElementById(id);
+            if (el) el.innerHTML = html;
+        }
+
+        function safeSetText(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.innerText = text;
+        }
+
+        // ---------------- AUTH/SECURITY SYSTEM ----------------
+
+        // Toggle Tabs
+        function setAuthMode(mode) {
+            currentAuthMode = mode;
+            const tabLogin = document.getElementById('tab-login');
+            const tabRegister = document.getElementById('tab-register');
+            const btnText = document.getElementById('auth-btn-text');
+
+            if (mode === 'login') {
+                if (tabLogin) tabLogin.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-slate-800 shadow-sm transition-all";
+                if (tabRegister) tabRegister.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition-all";
+                if (btnText) btnText.innerText = "Login to Portal";
+            } else {
+                if (tabLogin) tabLogin.className = "flex-1 py-2 text-sm font-medium rounded-lg text-slate-500 hover:text-slate-800 transition-all";
+                if (tabRegister) tabRegister.className = "flex-1 py-2 text-sm font-semibold rounded-lg bg-white text-slate-800 shadow-sm transition-all";
+                if (btnText) btnText.innerText = "Create New Account";
+            }
+        }
+
+        // Handle custom Credentials Submission
+        async function handleAuthSubmit() {
+            const usernameInput = document.getElementById('auth-username').value.trim();
+            const passwordInput = document.getElementById('auth-password').value;
+
+            if (!usernameInput || !passwordInput) {
+                showToast("Please fill in all security fields.", "error");
+                return;
+            }
+
+            const usernameClean = usernameInput.toLowerCase();
+
+            // Guard rule: Firebase Auth must be ready
+            if (!auth.currentUser) {
+                showToast("Synchronizing security keys. Please retry in a moment...", "warning");
+                return;
+            }
+
+            // Check hardcoded admin credentials
+            if (usernameClean === 'admin') {
+                if (passwordInput === 'adminhira') {
+                    // Authenticated as Admin
+                    currentUser = {
+                        username: 'admin',
+                        displayName: 'Admin Control',
+                        isAdmin: true
+                    };
+                    sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+                    showToast("Access Granted: Admin Control Center Authorized.", "success");
+                    routeDashboard();
+                    return;
+                } else {
+                    showToast("Incorrect Admin Password.", "error");
+                    return;
+                }
+            }
+
+            // Database Operations
+            try {
+                // Rule 1 Compliance: /artifacts/{appId}/public/data/{collectionName}
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', usernameClean);
+                let userDocSnap = await getDoc(userDocRef);
+
+                if (currentAuthMode === 'login') {
+                    if (!userDocSnap.exists()) {
+                        // Check if it matches predefined Excel credentials
+                        if (predefinedUsers[usernameClean]) {
+                            if (predefinedUsers[usernameClean] === passwordInput) {
+                                // First-time login for predefined Excel user -> auto-provision document
+                                const newUserPayload = {
+                                    username: usernameClean,
+                                    displayName: usernameInput,
+                                    password: passwordInput,
+                                    highScore: 0,
+                                    progress: 0,
+                                    lastSync: new Date().toISOString()
+                                };
+                                await setDoc(userDocRef, newUserPayload);
+
+                                currentUser = {
+                                    username: usernameClean,
+                                    displayName: usernameInput,
+                                    isAdmin: false,
+                                    highScore: 0,
+                                    progress: 0
+                                };
+                                sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+                                showToast(`Welcome, ${usernameInput}! (Predefined)`, "success");
+                                routeDashboard();
+                                return;
+                            } else {
+                                showToast("Incorrect Password.", "error");
+                                return;
+                            }
+                        }
+
+                        showToast("Account not found. Please register first.", "error");
+                        return;
+                    }
+
+                    // Existing account found in Firestore
+                    const data = userDocSnap.data();
+                    if (data.password !== passwordInput) {
+                        showToast("Incorrect Password.", "error");
+                        return;
+                    }
+
+                    // Log in success
+                    currentUser = {
+                        username: data.username,
+                        displayName: data.displayName || usernameInput,
+                        isAdmin: false,
+                        highScore: data.highScore || 0,
+                        progress: data.progress || 0
+                    };
+                    sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+                    showToast(`Logged in successfully as ${currentUser.displayName}`, "success");
+                    routeDashboard();
+
+                } else {
+                    // Registration Mode
+                    if (userDocSnap.exists()) {
+                        showToast("Username already exists.", "error");
+                        return;
+                    }
+
+                    // Prevent normal registration from hijacking predefined Excel usernames with wrong credentials
+                    if (predefinedUsers[usernameClean] && predefinedUsers[usernameClean] !== passwordInput) {
+                        showToast("This username is reserved. Please log in using the correct password.", "warning");
+                        return;
+                    }
+
+                    // Create new user profile in secure cloud path
+                    const newUserPayload = {
+                        username: usernameClean,
+                        displayName: usernameInput,
+                        password: passwordInput,
+                        highScore: 0,
+                        progress: 0,
+                        lastSync: new Date().toISOString()
+                    };
+
+                    await setDoc(userDocRef, newUserPayload);
+
+                    currentUser = {
+                        username: usernameClean,
+                        displayName: usernameInput,
+                        isAdmin: false,
+                        highScore: 0,
+                        progress: 0
+                    };
+                    sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+                    showToast("Account created successfully!", "success");
+                    routeDashboard();
+                }
+
+            } catch (err) {
+                console.error("Firestore Auth Operations Error", err);
+                showToast("System error: Unable to authenticate.", "error");
+            }
+        }
+
+        // Direct users depending on their Role assignment
+        function routeDashboard() {
+            // Apply language toggle visibility
+            const langBtn = document.getElementById('lang-btn');
+            const profileHeader = document.getElementById('user-header-profile');
+            const usernameLabel = document.getElementById('header-username');
+
+            if (langBtn) langBtn.classList.remove('hidden');
+            if (profileHeader) profileHeader.classList.remove('hidden');
+            if (usernameLabel) usernameLabel.innerText = currentUser.displayName;
+
+            // Security: Prevent accessing previous history frames by replacing state
+            window.history.pushState({ authenticated: true, screen: currentUser.isAdmin ? 'admin-dashboard' : 'user-dashboard' }, "");
+
+            if (currentUser.isAdmin) {
+                navigateToScreen('admin-dashboard');
+                if (langBtn) langBtn.classList.add('hidden'); // Hide language toggles for admin dashboard
+                startAdminSync();
+            } else {
+                // Load user statistics dynamically
+                safeSetText('dashboard-user-title', currentUser.displayName);
+                safeSetText('user-stat-progress', `${currentUser.progress} / ${questions.length}`);
+                safeSetText('user-stat-score', `${currentUser.highScore} / ${questions.length}`);
+                navigateToScreen('user-dashboard');
+            }
+        }
+
+        // Real-time synchronization of all users for the Admin panel
+        let adminUnsubscribe = null;
+        function startAdminSync() {
+            if (!auth.currentUser) return;
+            if (adminUnsubscribe) adminUnsubscribe();
+
+            // Rule 1 Compliance: public path listener
+            const usersCollection = collection(db, 'artifacts', appId, 'public', 'data', 'users');
+            
+            adminUnsubscribe = onSnapshot(usersCollection, (snapshot) => {
+                allUsersData = [];
+                snapshot.forEach((doc) => {
+                    allUsersData.push(doc.data());
+                });
+                renderAdminDashboard();
+                // Dynamically update Live Performance Chart & Live Proctor Feeds when database updates arrive
+                if (adminActiveTab === 'performance') {
+                    renderPerformanceChart();
+                    renderLiveProctorFeeds();
+                }
+            }, (error) => {
+                console.error("Admin real-time snapshot error", error);
+                showToast("Data Sync Error. Review suspension.", "error");
+            });
+        }
+
+        // Save progress to cloud database
+        async function syncProgressToCloud() {
+            if (!auth.currentUser) return;
+            if (!currentUser || currentUser.isAdmin) return;
+
+            try {
+                const userDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.username.toLowerCase());
+                await setDoc(userDocRef, {
+                    highScore: currentUser.highScore,
+                    progress: currentUser.progress,
+                    lastSync: new Date().toISOString()
+                }, { merge: true });
+            } catch (err) {
+                console.error("Failed to sync progress to Firestore:", err);
+            }
+        }
+
+        // Session termination / Logout
+        function logout() {
+            if (adminUnsubscribe) {
+                adminUnsubscribe();
+                adminUnsubscribe = null;
+            }
+            clearInterval(timerInterval);
+            closeTimeoutSplash();
+
+            currentUser = null;
+            sessionStorage.removeItem('sci_session_user');
+            localStorage.clear(); // Clear all database cache completely on logout
+            
+            // Clean up navigation layout states
+            const profileHeader = document.getElementById('user-header-profile');
+            const progressContainer = document.getElementById('progress-container');
+            const langBtn = document.getElementById('lang-btn');
+
+            if (profileHeader) profileHeader.classList.add('hidden');
+            if (progressContainer) progressContainer.classList.add('hidden');
+            if (langBtn) langBtn.classList.add('hidden');
+
+            const authUser = document.getElementById('auth-username');
+            const authPass = document.getElementById('auth-password');
+            if (authUser) authUser.value = '';
+            if (authPass) authPass.value = '';
+
+            // Clean history so back button cannot return to dashboard
+            window.history.pushState(null, "");
+            navigateToScreen('auth-screen');
+            showToast("Logged out successfully.", "success");
+        }
+
+        // Navigates securely and blocks unauthenticated screens
+        function navigateToScreen(screenId) {
+            // Guard Route: Force Login screen if unauthenticated page requested
+            if (screenId !== 'auth-screen' && !currentUser) {
+                screenId = 'auth-screen';
+            }
+
+            const screens = ['auth-screen', 'user-dashboard', 'admin-dashboard', 'start-screen', 'quiz-screen', 'result-screen'];
+            screens.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(screenId);
+            if (target) target.classList.remove('hidden');
+
+            // Toggle progress bars
+            const progressContainer = document.getElementById('progress-container');
+            if (progressContainer) {
+                if (screenId === 'quiz-screen') {
+                    progressContainer.classList.remove('hidden');
+                    progressContainer.classList.add('flex');
+                } else {
+                    progressContainer.classList.add('hidden');
+                    progressContainer.classList.remove('flex');
+                }
+            }
+
+            // Sync state for back navigation trapping
+            if (screenId !== 'auth-screen') {
+                window.history.pushState({ authenticated: true, screen: screenId }, "");
+            } else {
+                window.history.pushState(null, "");
+            }
+        }
+
+        // DOUBLE-BACK CLICK LOGOUT SECURITY MONITOR
+        window.history.pushState(null, "");
+        window.addEventListener('popstate', function (event) {
+            if (currentUser) {
+                backClickCount++;
+                showToast(
+                    currentLanguage === 'en' 
+                        ? `Press back again to logout.` 
+                        : `ലോഗ് ഔട്ട് ചെയ്യാൻ ബാക്ക് ബട്ടൺ ഒരിക്കൽ കൂടി അമർത്തുക.`, 
+                    "warning"
+                );
+                
+                // Push standard state back so frame doesn't slide backward instantly
+                window.history.pushState({ authenticated: true }, "");
+
+                clearTimeout(backClickTimeout);
+                backClickTimeout = setTimeout(() => {
+                    backClickCount = 0;
+                }, 2000); // 2 second double-click window
+
+                if (backClickCount >= 2) {
+                    logout();
+                }
+            } else {
+                // If not logged in, force stay at auth screen
+                window.history.pushState(null, "");
+                navigateToScreen('auth-screen');
+            }
+        });
+
+        // Toggles language between 'en' and 'ml' and refreshes active view elements
+        function toggleLanguage() {
+            currentLanguage = currentLanguage === 'en' ? 'ml' : 'en';
+            applyLanguage();
+        }
+
+        // Apply updated language to UI elements based on current screen states
+        function applyLanguage() {
+            const tr = uiTranslations[currentLanguage];
+            
+            // Header
+            safeSetText('header-title', tr.headerTitle);
+            safeSetText('header-subtitle', tr.headerSubtitle);
+            safeSetText('progress-label', tr.progressLabel);
+
+            // Start Screen
+            safeSetText('welcome-title', tr.welcomeTitle);
+            safeSetText('welcome-desc', tr.welcomeDesc);
+            safeSetHTML('welcome-instruction', tr.welcomeInstruction);
+            safeSetHTML('start-btn', `${tr.startBtn} <i class="fa-solid fa-arrow-right ml-2"></i>`);
+
+            // Quiz Screen
+            safeSetHTML('score-label', `${tr.scoreLabel}<strong id="score-val" class="text-slate-800">${score}</strong>`);
+            safeSetText('next-btn-label', tr.nextBtnLabel);
+
+            // Results Screen
+            safeSetText('result-title', tr.resultTitle);
+            safeSetText('result-desc', tr.resultDesc);
+            safeSetText('final-score-label', tr.finalScoreLabel);
+            safeSetHTML('restart-btn', `<i class="fa-solid fa-arrow-rotate-left mr-2"></i> ${tr.restartBtn}`);
+
+            // Timeout Splash Screen Strings
+            safeSetText('splash-title', tr.splashTitle);
+            safeSetText('splash-desc', tr.splashDesc);
+
+            // Refresh current question contents on UI dynamically if active
+            const quizScreen = document.getElementById('quiz-screen');
+            if (quizScreen && !quizScreen.classList.contains('hidden')) {
+                renderActiveQuestionTextAndOptions();
+                updateExplanationTextUI();
+            }
+
+            // Refresh progress tracker string
+            const progressText = document.getElementById('progress-text');
+            if (progressText) {
+                progressText.innerText = `${currentQuestionIndex + 1} / ${questions.length}`;
+            }
+            
+            // Refresh results score ranking label if result screen is visible
+            const resultScreen = document.getElementById('result-screen');
+            if (resultScreen && !resultScreen.classList.contains('hidden')) {
+                calculateAndRenderResultRank();
+            }
+        }
+
+        // SHUFFLE ALGORITHM FOR SHUFFLING QUESTIONS DYNAMICALLY
+        function shuffleQuestions() {
+            activeQuestions = [...questions];
+            for (let i = activeQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [activeQuestions[i], activeQuestions[j]] = [activeQuestions[j], activeQuestions[i]];
+            }
+        }
+
+        function startQuiz() {
+            const startScreen = document.getElementById('start-screen');
+            const userDashboard = document.getElementById('user-dashboard');
+            const quizScreen = document.getElementById('quiz-screen');
+            const progressContainer = document.getElementById('progress-container');
+
+            if (startScreen) startScreen.classList.add('hidden');
+            if (userDashboard) userDashboard.classList.add('hidden');
+            if (quizScreen) quizScreen.classList.remove('hidden');
+            if (progressContainer) {
+                progressContainer.classList.remove('hidden');
+                progressContainer.classList.add('flex');
+            }
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            // Shuffle questions every time the user starts or restarts the quiz
+            shuffleQuestions();
+            
+            applyLanguage(); // Ensures score reflects right away
+            showQuestion();
+        }
+
+        function showQuestion() {
+            hasSelected = false;
+            const nextBtn = document.getElementById('next-btn');
+            const explanationContainer = document.getElementById('explanation-container');
+
+            if (nextBtn) nextBtn.classList.add('hidden');
+            if (explanationContainer) explanationContainer.classList.add('hidden');
+            
+            renderActiveQuestionTextAndOptions();
+            resetAndStartTimer();
+        }
+
+        // Separate function to render or update question strings dynamically when language changes
+        function renderActiveQuestionTextAndOptions() {
+            // Retrieve from the randomized active session list
+            const currentQuestion = activeQuestions[currentQuestionIndex];
+            
+            // Progress Bar calculation
+            const percentage = ((currentQuestionIndex + 1) / activeQuestions.length) * 100;
+            const progressBar = document.getElementById('progress-bar');
+            const progressText = document.getElementById('progress-text');
+            if (progressBar) progressBar.style.width = `${percentage}%`;
+            if (progressText) progressText.innerText = `${currentQuestionIndex + 1} / ${activeQuestions.length}`;
+            
+            // Category Badge translation
+            safeSetText('category-badge', currentLanguage === 'en' ? currentQuestion.category_en : currentQuestion.category_ml);
+            
+            // Render Bilingual dynamic title string
+            const qPrefix = currentLanguage === 'en' ? "Question" : "ചോദ്യം";
+            const qBody = currentLanguage === 'en' ? currentQuestion.q_en : currentQuestion.q_ml;
+            const questionTextEl = document.getElementById('question-text');
+            if (questionTextEl) {
+                questionTextEl.innerHTML = `<span class="text-blue-600 font-mono text-sm block mb-1">${qPrefix} ${currentQuestionIndex + 1}</span>${qBody}`;
+            }
+            
+            // Render Options list
+            const grid = document.getElementById('options-grid');
+            if (grid) {
+                grid.innerHTML = '';
+                
+                const currentOpts = currentLanguage === 'en' ? currentQuestion.options_en : currentQuestion.options_ml;
+                const correctText = currentLanguage === 'en' ? currentQuestion.answer_en : currentLanguage === 'ml' ? currentQuestion.answer_ml : currentQuestion.answer_en;
+
+                currentOpts.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = "option-card flex items-center justify-between p-5 bg-slate-50 hover:bg-slate-100 active:scale-[0.98] border border-slate-200 rounded-2xl text-left font-semibold text-slate-700 shadow-sm shadow-slate-100/50 hover:border-slate-300";
+                    
+                    btn.innerHTML = `
+                        <span>${opt}</span>
+                        <div class="feedback-icon h-6 w-6 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs text-white"></div>
+                    `;
+                    
+                    // Keep references to options matching structural identity
+                    btn.onclick = () => selectOption(btn, opt, correctText);
+                    grid.appendChild(btn);
+                });
+            }
+        }
+
+        // Reset and launch a clean 20-second timer
+        function resetAndStartTimer() {
+            clearInterval(timerInterval);
+            timeLeft = 20;
+            
+            const timerBar = document.getElementById('timer-bar');
+            const timerText = document.getElementById('timer-text');
+            
+            // Reset style state
+            if (timerBar) {
+                timerBar.style.width = '100%';
+                timerBar.className = "bg-emerald-500 h-full w-full";
+            }
+            if (timerText) timerText.innerText = "20s";
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                if (timerText) timerText.innerText = `${timeLeft}s`;
+
+                // Update Progress bar shrinking smoothly
+                const pct = (timeLeft / 20) * 100;
+                if (timerBar) {
+                    timerBar.style.width = `${pct}%`;
+
+                    // Dynamic timer bar state color adjustments
+                    if (timeLeft <= 5) {
+                        timerBar.className = "bg-rose-500 h-full w-full animate-pulse";
+                    } else if (timeLeft <= 10) {
+                        timerBar.className = "bg-amber-500 h-full w-full";
+                    }
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+
+        // Handles automatic choice display locks upon 20s completion
+        function handleTimeout() {
+            if (hasSelected) return;
+            hasSelected = true;
+
+            const currentQuestion = activeQuestions[currentQuestionIndex];
+            const correctText = currentLanguage === 'en' ? currentQuestion.answer_en : currentLanguage === 'ml' ? currentQuestion.answer_ml : currentQuestion.answer_en;
+            
+            // Set behind-the-scenes locked answer state
+            revealAnswersState(null, correctText);
+            updateExplanationTextUI(true); // Flag as timeout triggered description
+
+            // Update user progress tracking
+            currentUser.progress = Math.max(currentUser.progress, currentQuestionIndex + 1);
+            sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+            syncProgressToCloud();
+
+            // Trigger the "Time is Over" splash screen modal overlay
+            showTimeoutSplash();
+        }
+
+        // Displays the Timeout Splash overlay with custom dynamic countdown
+        function showTimeoutSplash() {
+            const splashOverlay = document.getElementById('timeout-splash');
+            const splashCard = document.getElementById('splash-card');
+            const splashCountdownText = document.getElementById('splash-countdown');
+            const tr = uiTranslations[currentLanguage];
+
+            // Render text
+            safeSetText('splash-title', tr.splashTitle);
+            safeSetText('splash-desc', tr.splashDesc);
+
+            // Open Modal
+            if (splashOverlay) splashOverlay.classList.remove('hidden');
+            setTimeout(() => {
+                if (splashCard) {
+                    splashCard.classList.remove('scale-95', 'opacity-0');
+                    splashCard.classList.add('scale-100', 'opacity-100');
+                }
+            }, 10);
+
+            // Set up a 5-second countdown ticker
+            let splashSecondsLeft = 5;
+            if (splashCountdownText) splashCountdownText.innerText = tr.splashCountdown(splashSecondsLeft);
+
+            clearInterval(splashTimerInterval);
+            splashTimerInterval = setInterval(() => {
+                splashSecondsLeft--;
+                if (splashCountdownText) splashCountdownText.innerText = tr.splashCountdown(splashSecondsLeft);
+                if (splashSecondsLeft <= 0) {
+                    closeTimeoutSplash();
+                }
+            }, 1000);
+
+            // Automated backup timeout trigger at 5 seconds
+            clearTimeout(splashAutoCloseTimeout);
+            splashAutoCloseTimeout = setTimeout(() => {
+                closeTimeoutSplash();
+            }, 5000);
+        }
+
+        // Closes the modal safely and clears any leftover timers
+        function closeTimeoutSplash() {
+            clearInterval(splashTimerInterval);
+            clearTimeout(splashAutoCloseTimeout);
+
+            const splashOverlay = document.getElementById('timeout-splash');
+            const splashCard = document.getElementById('splash-card');
+
+            // Hide with CSS transition
+            if (splashCard) {
+                splashCard.classList.remove('scale-100', 'opacity-100');
+                splashCard.classList.add('scale-95', 'opacity-0');
+            }
+            setTimeout(() => {
+                if (splashOverlay) splashOverlay.classList.add('hidden');
+            }, 300);
+        }
+
+        function selectOption(buttonElement, chosenText, correctText) {
+            if (hasSelected) return; 
+            hasSelected = true;
+            clearInterval(timerInterval); // Stop timer countdown
+
+            revealAnswersState(chosenText, correctText);
+
+            // Update Score & Local Session Trackers
+            if (chosenText === correctText) {
+                score++;
+                safeSetHTML('score-val', score);
+            }
+
+            currentUser.progress = Math.max(currentUser.progress, currentQuestionIndex + 1);
+            currentUser.highScore = Math.max(currentUser.highScore, score);
+            sessionStorage.setItem('sci_session_user', JSON.stringify(currentUser));
+            
+            // Sync database stats asynchronously
+            syncProgressToCloud();
+
+            updateExplanationTextUI(false);
+        }
+
+        // Reusable answer display locker logic (shared with timer and select processes)
+        function revealAnswersState(chosenText, correctText) {
+            const cards = document.querySelectorAll('.option-card');
+            
+            cards.forEach(card => {
+                card.disabled = true;
+                const optionText = card.querySelector('span').innerText;
+                const icon = card.querySelector('.feedback-icon');
+                
+                if (optionText === correctText) {
+                    // Correct Answer lights up Green
+                    card.classList.remove('bg-slate-50', 'hover:bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    card.classList.add('bg-emerald-500', 'text-white', 'border-emerald-600', 'shadow-lg', 'shadow-emerald-100');
+                    icon.classList.remove('border-slate-300');
+                    icon.classList.add('bg-white', 'text-emerald-500', 'border-transparent');
+                    icon.innerHTML = '<i class="fa-solid fa-check"></i>';
+                } else if (chosenText && optionText === chosenText && chosenText !== correctText) {
+                    // Chosen wrong answers light up Red
+                    card.classList.remove('bg-slate-50', 'hover:bg-slate-100', 'text-slate-700', 'border-slate-200');
+                    card.classList.add('bg-rose-500', 'text-white', 'border-rose-600', 'shadow-lg', 'shadow-rose-100');
+                    icon.classList.remove('border-slate-300');
+                    icon.classList.add('bg-white', 'text-rose-500', 'border-transparent');
+                    icon.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                } else {
+                    card.classList.add('opacity-40');
+                }
+            });
+
+            // Reveal navigation elements
+            const nextBtn = document.getElementById('next-btn');
+            if (nextBtn) {
+                nextBtn.classList.remove('hidden');
+                nextBtn.classList.add('flex');
+            }
+        }
+
+        // Dynamically sets standard correct explanation banners based on active state & language
+        function updateExplanationTextUI(isTimeout = false) {
+            const tr = uiTranslations[currentLanguage];
+            const displaySpan = document.getElementById('explanation-text');
+            const container = document.getElementById('explanation-container');
+
+            if (!hasSelected) {
+                if (container) container.classList.add('hidden');
+                return;
+            }
+
+            if (container) container.classList.remove('hidden');
+            if (displaySpan) {
+                if (isTimeout) {
+                    displaySpan.innerText = tr.explanationTextTimeout;
+                } else {
+                    displaySpan.innerText = tr.explanationText;
+                }
+            }
+        }
+
+        function nextQuestion() {
+            // Close splash screen safely if still open
+            closeTimeoutSplash();
+            
+            currentQuestionIndex++;
+            if (currentQuestionIndex < activeQuestions.length) {
+                showQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            clearInterval(timerInterval);
+            const quizScreen = document.getElementById('quiz-screen');
+            const resultScreen = document.getElementById('result-screen');
+            const finalScore = document.getElementById('final-score');
+
+            if (quizScreen) quizScreen.classList.add('hidden');
+            if (resultScreen) resultScreen.classList.remove('hidden');
+            if (finalScore) finalScore.innerText = `${score} / ${activeQuestions.length}`;
+
+            calculateAndRenderResultRank();
+        }
+
+        function calculateAndRenderResultRank() {
+            const tr = uiTranslations[currentLanguage];
+            const rankLabel = document.getElementById('score-ranking');
+            const pct = (score / activeQuestions.length) * 100;
+
+            if (rankLabel) {
+                if (pct === 100) {
+                    rankLabel.innerText = tr.ranks.perfect;
+                    rankLabel.className = "text-sm font-bold text-amber-500 uppercase tracking-widest block pt-2";
+                } else if (pct >= 85) {
+                    rankLabel.innerText = tr.ranks.honorable;
+                    rankLabel.className = "text-sm font-bold text-blue-600 uppercase tracking-widest block pt-2";
+                } else if (pct >= 60) {
+                    rankLabel.innerText = tr.ranks.promising;
+                    rankLabel.className = "text-sm font-bold text-slate-500 uppercase tracking-widest block pt-2";
+                } else {
+                    rankLabel.innerText = tr.ranks.practice;
+                    rankLabel.className = "text-sm font-bold text-slate-400 uppercase tracking-widest block pt-2";
+                }
+            }
+        }
+
+        function restartQuiz() {
+            const resultScreen = document.getElementById('result-screen');
+            if (resultScreen) resultScreen.classList.add('hidden');
+            startQuiz();
+        }
+
+        // ---------------- ADMIN PANEL RENDERING ----------------
+
+        function renderAdminDashboard() {
+            const tbody = document.getElementById('admin-user-tbody');
+            if (!tbody) return;
+
+            tbody.innerHTML = '';
+
+            if (allUsersData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-12 text-center text-slate-400 font-semibold">
+                            <i class="fa-solid fa-users-slash text-4xl block mb-2"></i> No candidates registered yet.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            // Calculate Metrics
+            let totalHighScoreSum = 0;
+            let maxScore = 0;
+            let userCount = allUsersData.length;
+
+            allUsersData.forEach(user => {
+                const hs = user.highScore || 0;
+                totalHighScoreSum += hs;
+                if (hs > maxScore) maxScore = hs;
+
+                // Render Row
+                const progressPct = ((user.progress || 0) / questions.length) * 100;
+                const dateStr = user.lastSync ? new Date(user.lastSync).toLocaleString('en-IN', { timeZone: 'IST' }) : 'Never';
+                const statusColor = (user.progress || 0) >= questions.length ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700';
+                const statusText = (user.progress || 0) >= questions.length ? 'Completed' : 'Active';
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50/50 transition-colors user-row-item";
+                tr.setAttribute('data-username', user.username.toLowerCase());
+                tr.innerHTML = `
+                    <td class="px-6 py-4 font-bold text-slate-900">${user.displayName || user.username}</td>
+                    <td class="px-6 py-4 font-semibold text-blue-600">${hs} / ${questions.length}</td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-24 bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div class="bg-blue-500 h-full" style="width: ${progressPct}%"></div>
+                            </div>
+                            <span class="text-xs font-bold text-slate-500">${user.progress || 0} / ${questions.length}</span>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-xs font-semibold text-slate-400">${dateStr}</td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="px-2 py-1 text-[10px] font-bold uppercase rounded-md ${statusColor}">${statusText}</span>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            // Set Admin Stat Counters
+            safeSetText('admin-stat-users', userCount);
+            safeSetText('admin-stat-avg', (totalHighScoreSum / (userCount || 1)).toFixed(1));
+            safeSetText('admin-stat-top', maxScore);
+        }
+
+        // Live admin table filter
+        function filterAdminTable() {
+            const query = document.getElementById('admin-search').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('.user-row-item');
+
+            rows.forEach(row => {
+                const name = row.getAttribute('data-username');
+                if (name && name.includes(query)) {
+                    row.classList.remove('hidden');
+                } else {
+                    row.classList.add('hidden');
+                }
+            });
+        }
+
+        // Direct return logic back to user control panel
+        function backToDashboard() {
+            routeDashboard();
+        }
+
+        // Toggle Admin Dashboard Sub-views (Overview vs Performance)
+        function setAdminTab(tabName) {
+            adminActiveTab = tabName;
+            
+            const overviewContainer = document.getElementById('admin-overview-container');
+            const performanceContainer = document.getElementById('admin-performance-container');
+            
+            const overviewBtn = document.getElementById('admin-tab-overview-btn');
+            const performanceBtn = document.getElementById('admin-tab-performance-btn');
+
+            if (tabName === 'overview') {
+                if (overviewContainer) overviewContainer.classList.remove('hidden');
+                if (performanceContainer) performanceContainer.classList.add('hidden');
+                
+                if (overviewBtn) {
+                    overviewBtn.className = "w-full flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-600 font-semibold rounded-xl text-sm transition-all text-left";
+                }
+                if (performanceBtn) {
+                    performanceBtn.className = "w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-blue-600 hover:bg-slate-50 font-semibold rounded-xl text-sm transition-all text-left";
+                }
+            } else if (tabName === 'performance') {
+                if (overviewContainer) overviewContainer.classList.add('hidden');
+                if (performanceContainer) performanceContainer.classList.remove('hidden');
+                
+                if (overviewBtn) {
+                    overviewBtn.className = "w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-blue-600 hover:bg-slate-50 font-semibold rounded-xl text-sm transition-all text-left";
+                }
+                if (performanceBtn) {
+                    performanceBtn.className = "w-full flex items-center gap-3 px-4 py-3 bg-blue-50 text-blue-600 font-semibold rounded-xl text-sm transition-all text-left";
+                }
+
+                // Render or Refresh the Live Performance Graph & simulated video proctoring grid
+                renderPerformanceChart();
+                renderLiveProctorFeeds();
+            }
+        }
+
+        // Live Performance Chart Rendering with Chart.js
+        function renderPerformanceChart() {
+            const ctx = document.getElementById('livePerformanceChart');
+            if (!ctx) return;
+
+            // Prepare dataset: User Display Names and highScores
+            const labels = [];
+            const scores = [];
+            const progressRatings = [];
+
+            allUsersData.forEach(user => {
+                labels.push(user.displayName || user.username);
+                scores.push(user.highScore || 0);
+                progressRatings.push(user.progress || 0);
+            });
+
+            // Destroy previous instance to prevent layout overlaps
+            if (livePerformanceChartInstance) {
+                livePerformanceChartInstance.destroy();
+            }
+
+            // Create new pristine Chart.js Instance
+            livePerformanceChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Highest Score / ഹൈസ്കോർ',
+                            data: scores,
+                            backgroundColor: 'rgba(59, 130, 246, 0.85)', // Tailwind Blue 500
+                            borderColor: 'rgb(37, 99, 235)', // Tailwind Blue 600
+                            borderWidth: 2,
+                            borderRadius: 12,
+                            borderSkipped: false
+                        },
+                        {
+                            label: 'Progress Rating / പുരോഗതി',
+                            data: progressRatings,
+                            backgroundColor: 'rgba(16, 185, 129, 0.85)', // Tailwind Emerald 500
+                            borderColor: 'rgb(5, 150, 105)', // Tailwind Emerald 600
+                            borderWidth: 2,
+                            borderRadius: 12,
+                            borderSkipped: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 50, // Matches maximum quiz limits
+                            grid: {
+                                color: 'rgba(241, 245, 249, 1)' // Tailwind Slate 100
+                            },
+                            ticks: {
+                                font: {
+                                    family: 'Inter',
+                                    weight: 600
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    family: 'Inter',
+                                    weight: 600
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    family: 'Inter',
+                                    weight: 500
+                                }
+                            }
+                        },
+                        tooltip: {
+                            padding: 12,
+                            cornerRadius: 16,
+                            titleFont: {
+                                family: 'Inter',
+                                weight: 700
+                            },
+                            bodyFont: {
+                                family: 'Inter'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Live Simulated Video Proctoring Streams for Active Users
+        function renderLiveProctorFeeds() {
+            const container = document.getElementById('live-proctor-grid');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            if (allUsersData.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-400 font-semibold">
+                        <i class="fa-solid fa-video-slash text-4xl block mb-2"></i> No active proctor streams available.
+                    </div>
+                `;
+                return;
+            }
+
+            allUsersData.forEach((user, index) => {
+                const hs = user.highScore || 0;
+                const prog = user.progress || 0;
+                const activeState = (user.progress || 0) >= 50 ? 'Exam Complete' : 'Answering...';
+                
+                // Simulated metrics based on user index/high score to keep it dynamic and educational
+                const focusPercentage = 90 + (hs % 11); // e.g., 90% - 100%
+                const latency = 15 + (index * 4) + (hs % 5); // Simulated network latency
+                const faceScannerColor = prog >= 50 ? 'border-emerald-500 text-emerald-400' : 'border-blue-500 text-blue-400';
+                
+                const feedCard = document.createElement('div');
+                feedCard.className = "bg-slate-900 text-slate-100 rounded-3xl border border-slate-800 shadow-xl overflow-hidden relative flex flex-col p-5 space-y-4";
+                
+                feedCard.innerHTML = `
+                    <!-- Header of Camera Feed -->
+                    <div class="flex items-center justify-between z-10">
+                        <div class="flex items-center gap-2">
+                            <span class="h-2 w-2 rounded-full bg-rose-500 animate-ping"></span>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-rose-400">REC • LIVE_FEED_0${index + 1}</span>
+                        </div>
+                        <span class="text-[10px] font-mono text-slate-500 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">ISO 400 | 60FPS</span>
+                    </div>
+
+                    <!-- Simulated Camera Viewport -->
+                    <div class="relative h-44 bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center border border-slate-850">
+                        <!-- Retro scanning grid overlay -->
+                        <div class="absolute inset-0 bg-[linear-gradient(rgba(18,24,38,0.1)_1px,transparent_1px),linear-gradient(90deg,rgba(18,24,38,0.1)_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none opacity-40"></div>
+                        
+                        <!-- Radar Sweep Animation Overlay -->
+                        <div class="absolute inset-0 bg-gradient-to-b from-blue-500/0 via-blue-500/5 to-blue-500/15 h-full w-full pointer-events-none animate-pulse" style="animation-duration: 3s"></div>
+
+                        <!-- Vector Outline Head Avatar Face Scanner -->
+                        <div class="flex flex-col items-center justify-center space-y-2 relative">
+                            <div class="h-24 w-24 rounded-full border-2 ${faceScannerColor} flex items-center justify-center relative animate-pulse">
+                                <!-- Target crosshairs -->
+                                <div class="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 h-3 w-0.5 bg-blue-400"></div>
+                                <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1 h-3 w-0.5 bg-blue-400"></div>
+                                <div class="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1 h-0.5 w-3 bg-blue-400"></div>
+                                <div class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1 h-0.5 w-3 bg-blue-400"></div>
+                                
+                                <i class="fa-solid fa-user-astronaut text-4xl ${prog >= 50 ? 'text-emerald-400' : 'text-blue-400'} animate-bounce" style="animation-duration: 4s"></i>
+                            </div>
+                            <span class="text-[10px] font-mono tracking-widest text-slate-400 uppercase">SYS_LOCK: ACTIVE</span>
+                        </div>
+
+                        <!-- Live Feed Telemetry HUD Info Overlays -->
+                        <div class="absolute bottom-3 left-4 font-mono text-[9px] text-emerald-400/90 space-y-0.5">
+                            <div>LATENCY: ${latency}ms</div>
+                            <div>FOCUS_RATING: ${focusPercentage}%</div>
+                        </div>
+                        <div class="absolute top-3 right-4 font-mono text-[9px] text-blue-400/90 bg-slate-900/60 px-2 py-0.5 rounded border border-blue-500/20">
+                            CAM_STATE: OK
+                        </div>
+                    </div>
+
+                    <!-- Telemetry Description Bottom Area -->
+                    <div class="space-y-3 z-10">
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <h4 class="font-bold text-sm text-white">${user.displayName || user.username}</h4>
+                                <p class="text-[10px] text-slate-400 font-semibold">${activeState}</p>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs font-mono font-bold text-blue-400">Q ${prog} / 50</span>
+                                <p class="text-[10px] font-bold text-emerald-400">SCORE: ${hs}</p>
+                            </div>
+                        </div>
+
+                        <!-- Mini progress bar -->
+                        <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-500 to-emerald-400 h-full transition-all duration-300" style="width: ${(prog/50)*100}%"></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(feedCard);
+            });
+        }
+
+        // Elegant Dynamic Toasts
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            
+            // Select icon
+            let iconClass = 'fa-circle-info text-blue-500';
+            if (type === 'success') iconClass = 'fa-circle-check text-emerald-500';
+            if (type === 'error') iconClass = 'fa-circle-exclamation text-rose-500';
+            if (type === 'warning') iconClass = 'fa-triangle-exclamation text-amber-500';
+
+            toast.className = "flex items-center gap-3 px-5 py-3.5 bg-white border border-slate-200/80 shadow-xl rounded-2xl pointer-events-auto transform translate-x-12 opacity-0 transition-all duration-300 max-w-xs font-semibold text-xs md:text-sm text-slate-800";
+            toast.innerHTML = `
+                <i class="fa-solid ${iconClass} text-lg"></i>
+                <span>${msg}</span>
+            `;
+
+            container.appendChild(toast);
+
+            // Animate In
+            setTimeout(() => {
+                toast.classList.remove('translate-x-12', 'opacity-0');
+            }, 10);
+
+            // Animate Out & Destroy
+            setTimeout(() => {
+                toast.classList.add('translate-x-12', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        // ---------------- BINDING TO WINDOW OBJECT ----------------
+        // Explicitly exposing functions to the window object so inline event handlers work flawlessly
+        window.setAuthMode = setAuthMode;
+        window.handleAuthSubmit = handleAuthSubmit;
+        window.logout = logout;
+        window.toggleLanguage = toggleLanguage;
+        window.startQuiz = startQuiz;
+        window.nextQuestion = nextQuestion;
+        window.restartQuiz = restartQuiz;
+        window.closeTimeoutSplash = closeTimeoutSplash;
+        window.filterAdminTable = filterAdminTable;
+        window.showToast = showToast;
+        window.backToDashboard = backToDashboard;
+        window.setAdminTab = setAdminTab;
+        window.renderLiveProctorFeeds = renderLiveProctorFeeds;
+
+        // Initialize active UI to system default language on page startup
+        window.onload = function() {
+            applyLanguage();
+        }
+    </script>
+</body>
+</html>
